@@ -1,0 +1,12 @@
+# CareFlow contributor instructions
+
+CareFlow is a single-clinic portfolio demonstration with fictional medical data. It has no healthcare certification and is unsuitable for real patient care.
+
+- Use the existing pnpm and Turborepo workspace. Keep the MIT license and workspace package names intact. Use Node.js 24 and the pnpm version pinned at the root. Track the lockfile and Prisma migrations. Keep credentials, generated Prisma source, build artifacts, and caches out of Git.
+- Use strict TypeScript, descriptive names, kebab-case files, PascalCase React components and Prisma models, camelCase functions and values, and uppercase constants and enum values. Framework entrypoint names follow framework conventions. Favor focused functions and existing abstractions.
+- Keep Next.js server components as the default. Add client boundaries for interaction. Use Tailwind semantic tokens and shadcn/ui primitives. Use TanStack Query for API state and React Hook Form with Zod for forms. Never expose Prisma, secrets, or statically cached protected records through the web workspace.
+- Keep NestJS a modular monolith. Use controllers for HTTP, services for business operations, DTOs for validation, and guards for authentication and authorization. Enforce resource ownership and explicit response projections. Keep medical and credential data out of logs and error responses.
+- Use MySQL 8.4 with InnoDB and utf8mb4, Prisma 7, UUIDs, UTC instants, and the clinic timezone for local scheduling. Normalize email on every write. Deactivate accounts with historical records. Use transactions for atomic operations.
+- Appointment availability changes must lock the relevant DoctorProfile rows by ID in a Prisma interactive READ COMMITTED transaction before validation and writes. Bind parameters through Prisma tagged templates and lock doctors in a stable order. See [database architecture](docs/database.md) for lifecycle and overlap rules.
+- Keep shared code browser-safe and avoid expanding the project to unrelated domains or infrastructure. Vercel hosts the web application and Railway hosts the API and MySQL.
+- Verify changes from the root with `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build`. Use `pnpm dev` for development. Apply checked-in migrations with `pnpm db:deploy` and author changes with `pnpm db:migrate` on a development database. Demo seeding requires explicit development configuration.

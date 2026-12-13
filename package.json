@@ -1,0 +1,29 @@
+{
+  "name": "careflow",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "db:generate": "pnpm --filter @careflow/api db:generate",
+    "db:migrate": "pnpm --filter @careflow/api db:migrate",
+    "db:deploy": "pnpm --filter @careflow/api db:deploy",
+    "db:seed": "pnpm --filter @careflow/api db:seed",
+    "db:studio": "pnpm --filter @careflow/api db:studio"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.0",
+    "prettier": "^3.7.0",
+    "turbo": "^2.6.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.50.0"
+  }
+}

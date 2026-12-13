@@ -1,0 +1,200 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum UserRole {
+  PATIENT
+  DOCTOR
+  ADMIN
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Char(36)
+  name         String   @db.VarChar(120)
+  email        String   @unique @db.VarChar(254)
+  passwordHash String   @db.VarChar(255)
+  phone        String?  @db.VarChar(32)
+  avatarUrl    String?  @db.VarChar(2048)
+  role         UserRole
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.DateTime(3)
+  updatedAt    DateTime @updatedAt @db.DateTime(3)
+
+  patientProfile PatientProfile?
+  doctorProfile  DoctorProfile?
+  refreshTokens  RefreshToken[]
+}
+
+model PatientProfile {
+  id                    String    @id @default(uuid()) @db.Char(36)
+  userId                String    @unique @db.Char(36)
+  dateOfBirth           DateTime? @db.Date
+  gender                String?   @db.VarChar(40)
+  bloodGroup            String?   @db.VarChar(8)
+  address               String?   @db.Text
+  emergencyContactName  String?   @db.VarChar(120)
+  emergencyContactPhone String?   @db.VarChar(32)
+  createdAt             DateTime  @default(now()) @db.DateTime(3)
+  updatedAt             DateTime  @updatedAt @db.DateTime(3)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  appointments Appointment[]
+}
+
+model DoctorProfile {
+  id                   String   @id @default(uuid()) @db.Char(36)
+  userId               String   @unique @db.Char(36)
+  specializationId     String   @db.Char(36)
+  qualification        String   @db.VarChar(200)
+  experienceYears      Int      @db.UnsignedSmallInt
+  biography            String   @db.Text
+  consultationFee      Decimal  @db.Decimal(10, 2)
+  consultationDuration Int      @db.UnsignedSmallInt
+  isAvailable          Boolean  @default(true)
+  createdAt            DateTime @default(now()) @db.DateTime(3)
+  updatedAt            DateTime @updatedAt @db.DateTime(3)
+
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  specialization Specialization       @relation(fields: [specializationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  availability   DoctorAvailability[]
+  timeOff        DoctorTimeOff[]
+  appointments   Appointment[]
+
+  @@index([specializationId, isAvailable])
+}
+
+model Specialization {
+  id          String   @id @default(uuid()) @db.Char(36)
+  name        String   @unique @db.VarChar(120)
+  slug        String   @unique @db.VarChar(120)
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @db.DateTime(3)
+  updatedAt   DateTime @updatedAt @db.DateTime(3)
+
+  doctors DoctorProfile[]
+}
+
+model DoctorAvailability {
+  id        String   @id @default(uuid()) @db.Char(36)
+  doctorId  String   @db.Char(36)
+  dayOfWeek Int      @db.UnsignedTinyInt
+  startTime Int      @db.UnsignedSmallInt
+  endTime   Int      @db.UnsignedSmallInt
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+
+  doctor DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([doctorId, dayOfWeek, startTime, endTime])
+}
+
+model DoctorTimeOff {
+  id        String   @id @default(uuid()) @db.Char(36)
+  doctorId  String   @db.Char(36)
+  startAt   DateTime @db.DateTime(3)
+  endAt     DateTime @db.DateTime(3)
+  reason    String?  @db.Text
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+
+  doctor DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([doctorId, startAt])
+}
+
+model Appointment {
+  id                 String            @id @default(uuid()) @db.Char(36)
+  patientId          String            @db.Char(36)
+  doctorId           String            @db.Char(36)
+  startAt            DateTime          @db.DateTime(3)
+  endAt              DateTime          @db.DateTime(3)
+  status             AppointmentStatus @default(PENDING)
+  reason             String            @db.Text
+  cancellationReason String?           @db.Text
+  cancelledAt        DateTime?         @db.DateTime(3)
+  completedAt        DateTime?         @db.DateTime(3)
+  createdAt          DateTime          @default(now()) @db.DateTime(3)
+  updatedAt          DateTime          @updatedAt @db.DateTime(3)
+
+  patient      PatientProfile @relation(fields: [patientId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  doctor       DoctorProfile  @relation(fields: [doctorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  consultation Consultation?
+
+  @@index([doctorId, startAt])
+  @@index([patientId, startAt])
+  @@index([status, startAt])
+  @@index([startAt])
+}
+
+model Consultation {
+  id            String    @id @default(uuid()) @db.Char(36)
+  appointmentId String    @unique @db.Char(36)
+  symptoms      String    @db.Text
+  diagnosis     String    @db.Text
+  clinicalNotes String?   @db.Text
+  treatmentPlan String?   @db.Text
+  followUpDate  DateTime? @db.Date
+  createdAt     DateTime  @default(now()) @db.DateTime(3)
+  updatedAt     DateTime  @updatedAt @db.DateTime(3)
+
+  appointment  Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  prescription Prescription?
+}
+
+model Prescription {
+  id             String   @id @default(uuid()) @db.Char(36)
+  consultationId String   @unique @db.Char(36)
+  instructions   String?  @db.Text
+  issuedAt       DateTime @default(now()) @db.DateTime(3)
+  createdAt      DateTime @default(now()) @db.DateTime(3)
+  updatedAt      DateTime @updatedAt @db.DateTime(3)
+
+  consultation Consultation       @relation(fields: [consultationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  items        PrescriptionItem[]
+}
+
+model PrescriptionItem {
+  id             String   @id @default(uuid()) @db.Char(36)
+  prescriptionId String   @db.Char(36)
+  medicationName String   @db.VarChar(200)
+  dosage         String   @db.VarChar(120)
+  frequency      String   @db.VarChar(120)
+  duration       String   @db.VarChar(120)
+  instructions   String?  @db.Text
+  createdAt      DateTime @default(now()) @db.DateTime(3)
+  updatedAt      DateTime @updatedAt @db.DateTime(3)
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([prescriptionId])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Char(36)
+  userId    String    @db.Char(36)
+  tokenHash String    @db.VarChar(255)
+  expiresAt DateTime  @db.DateTime(3)
+  revokedAt DateTime? @db.DateTime(3)
+  createdAt DateTime  @default(now()) @db.DateTime(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
