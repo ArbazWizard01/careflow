@@ -2,6 +2,7 @@ pnpm-lock.yaml
 **/src/generated/
 **/next-env.d.ts
 **/dist/
+**/dist-dev/
 **/.next/
 **/.turbo/
 **/coverage/

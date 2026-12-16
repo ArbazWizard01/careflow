@@ -9,14 +9,24 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true,
-      "env": ["NEXT_PUBLIC_API_URL"],
+      "env": [
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_DEMO_*",
+        "API_PROXY_TARGET",
+        "SITE_URL",
+        "VERCEL_ENV"
+      ],
       "passThroughEnv": [
         "NODE_ENV",
+        "PORT",
         "DATABASE_URL",
         "FRONTEND_ORIGIN",
         "CLINIC_TIMEZONE",
         "SWAGGER_ENABLED",
-        "JWT_*"
+        "JWT_*",
+        "TRUST_PROXY_HOPS",
+        "AI_*",
+        "GEMINI_*"
       ]
     },
     "build": {
@@ -30,8 +40,14 @@
     "@careflow/web#build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["NEXT_PUBLIC_API_URL"],
-      "outputs": [".next/**", "!.next/cache/**"]
+      "env": [
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_DEMO_*",
+        "API_PROXY_TARGET",
+        "SITE_URL",
+        "VERCEL_ENV"
+      ],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "!.next/lock"]
     },
     "lint": {},
     "typecheck": {

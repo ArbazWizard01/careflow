@@ -7,12 +7,13 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "node scripts/dev.mjs",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @careflow/api db:generate",
     "db:migrate": "pnpm --filter @careflow/api db:migrate",
     "db:deploy": "pnpm --filter @careflow/api db:deploy",

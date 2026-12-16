@@ -1,0 +1,50 @@
+﻿# CareFlow Phase 4.4 progress
+
+## Baseline review
+
+- Reviewed the existing dirty worktree, contributor guidance, Phase 4.3 handoff, architecture, CareAssist routing and booking transactions. Earlier uncommitted work remains intact.
+- The consultation classifier required doctor, direction, and consultation terms in the same message. This can miss an elliptical next turn such as “which one” and send it to Gemini, where an ungrounded list-specializations tool call can win. The exact browser exchange is being reproduced before changing routing.
+- Doctor-slot writes held a doctor-row lock and checked doctor overlaps. There was no corresponding patient overlap query or lock. The schema already has an index on patientId and startAt.
+
+## Original validation plan
+
+Run the exact two-message browser baseline, then validate routing, live MySQL recommendations, overlapping booking rejections, responsive design and the public interactive demos. Preserve older conflicting appointments.
+
+## Reproduction and implementation checkpoint
+
+- Unchanged Chrome baseline: the first exact prompt returned HTTP 201 and asked for clarification. The second exact prompt also returned HTTP 201 but returned the generic specialization list. The first prompt did not reproduce the previously reported list reply. The second confirmed the contextual routing gap.
+- Directory navigation now considers recent patient-owned turns and stored specialty/doctor/slot blocks. Narrow contextual intents are resolved server-side, with current doctor status, actual fees and schedule data re-read from MySQL. Unknown or ambiguous references ask for clarification. The model continues to handle ordinary education.
+- Booking and rescheduling now check patient interval overlaps under a patient row lock, after the doctor lock. This uses the existing patient/time index and does not rewrite older conflicting appointments.
+- The public page has the new photo, split role showcases, records panel, sample booking exercise and selectable CareAssist conversations. Native animation covers entrance, scroll reveals, preview changes and FAQ disclosure. Both authentication screens use a shorter visual panel.
+
+## Verified checkpoints
+
+- Chrome passed 320, 375, 390, 768, 1024, 1440 and 1920 CSS pixel widths in light and dark themes on the homepage, sign-in and registration. At 1024px and above, sign-in fit within the 820px test viewport. Chrome wheel scrolling, the booking sample, all scenario controls, the typing phase, FAQ, mobile menu, reduced motion and footer anchors were checked. No new page errors appeared in the public sweep.
+- Chrome reproduced and then verified the contextual recommendation after a specialty listing. The final run confirmed real accepting General Medicine records, the lowest database fee in context, profile navigation, an unavailable dental specialty, the primary-care alternative for unavailable ENT, and emergency guidance without a directory result. A simulated HTTP 503 verified browser retry and one restored message after reload. The MySQL suite separately covers provider-failure quota accounting.
+- The MySQL suite passed all 27 tests. It includes concurrent booking across different doctors, duration-based rescheduling overlap, cancellation release, the contextual specialty exchange and existing clinic protections.
+- No new runtime dependencies or database migrations. The new original illustration is stored as a local 1440×1080 WebP optimized with the existing Sharp installation. The native CSS view timeline, timed client states and details content transition use no animation library. [NHS headache guidance](https://www.nhs.uk/symptoms/headaches/) informed the conservative example red flags. This does not validate the assistant as a clinical triage system.
+
+## Final verification and notes
+
+- The seven-scenario CareAssist preview and the booking sample are client-side demonstrations with no live AI or appointment writes. The original hero asset from Phase 4.3 was left in place. The new warmer WebP is used by the hero and authentication.
+- Chrome covered real directory fee and qualification projections, profile navigation, simulated outage recovery with the same request ID, and conversation reload. Touch-emulated Chrome verified tomorrow’s availability, a contextual booking request, actual explicit confirmation and a confirmed dashboard appointment appearing once. A separate browser run verified profile photo upload/removal, booked-slot visibility and a real 409 when the same patient attempted an overlapping booking with another doctor.
+- The browser fixture cleanup initially had an incorrect email variable for secondary fixtures. That harness issue was corrected and the two exact fictional accounts left by that run were removed. The application scenarios had already completed before that cleanup error.
+- Root lint, typecheck, test and production build passed. The default suite ran 24 API and 2 web tests, while the isolated MySQL suite ran 27 tests. The final web rebuild also checks canonical URLs, social metadata and private noindex.
+- Files changed include the API appointment, doctor and CareAssist modules and their integration tests, the shared CareAssist contract, web CareAssist cards and chat, appointment dialog and doctor route, patient overview, auth form, public marketing and global CSS, and the architecture and progress documents.
+- Remaining limits: the headless browser does not verify physical mobile keyboard or touchpad behavior. Provider failure in the browser was injected, with provider behavior and quotas additionally tested at the server layer. The exact “Is there another doctor?” phrasing was implemented but was not a separate typed browser case in this run. Date-filtered comparison is bounded to the matching directory candidates checked by the service.
+
+## Resumed UI refinements
+
+- The shared picker used DayPicker’s default dropdowns and a scrollable popover around a large grid. Its fallback month bounds also used browser-local Date constructors. `apps/web/src/components/shared/clinic-fields.tsx` now uses themed Radix month and year controls, a compact DayPicker grid, and zone-aware month bounds. The shared styles in `apps/web/src/app/globals.css` cover patient and admin appointment filters, booking, doctor time off, and consultation follow-up dates. Existing booking windows and scheduling constraints are still supplied by their callers.
+- `apps/web/src/features/profile/profile-page.tsx` holds the patient’s DOB text in the form, validates real Gregorian dates from 1900 through the current UTC date, and submits an ISO date-only string or null. This matches the API’s existing DOB contract and avoids converting the typed value through the browser’s timezone.
+- The landing preview previously moved through a short range, while the separate role sections used entrance-style reveals. `apps/web/src/features/marketing/landing-page.tsx` and `apps/web/src/app/globals.css` now use the hero’s exit progress for photo parallax and preview movement, individual feature progress for reveals, and a sticky preview that crossfades through the three workspace chapters. The role panels stay in the normal page flow on smaller or shorter viewports, when reduced motion is preferred, and in browsers without the required timeline support. The booking and CareAssist demos retain their existing interactive controls.
+
+## Resumed verification
+
+- Node 24.11.0 and pnpm 12.29.0 were used. Root lint, typecheck, and the default test command passed. The default test result includes 24 API and 2 web tests. The final root production build passed with a two-worker Next.js limit supplied for that invocation and generated all 27 static pages. The final DOB guard also passed targeted TypeScript and ESLint checks.
+- The local Docker engine and existing MySQL 8.4 container were restarted. The container was reused without recreation. The API health and database readiness routes both returned HTTP 200. Initial MySQL integration attempts exceeded the fixture setup timeout, including after readiness recovered.
+- Headless Chrome on the local production build verified widths of 320, 375, 390, 768, 1024, 1440, and 1920 CSS pixels without horizontal overflow. It sampled changing photo, preview, and feature transforms at distinct scroll positions. At the center of each workspace chapter the pinned panel showed the corresponding role. The booking sample, CareAssist availability example, and reduced-motion fallback also passed.
+- A fictional profile fixture in Chrome verified invalid calendar dates, years before 1900, future dates, the date-only request payload with the browser set to America/Los_Angeles, a 320-pixel popover without internal overflow, calendar arrow and Enter interaction, Escape dismissal, and focus restoration. The browser fixture intercepted profile requests. Physical keyboards and mobile touch hardware were outside this headless run.
+- The full MySQL rerun finished with 8 passing tests and 19 failures. Extending the Jest fixture hook deadline advanced setup to authentication, where fixture logins in the two failing suites returned HTTP 503. A registration attempt against the normal local API reproduced HTTP 503 and logged Prisma transaction error `P2028`. Two fixture accounts remained after the timed-out runs and were removed by exact email after checking for appointment records.
+- Focused live checks passed against MySQL through a temporary API process with a 60-second Prisma transaction budget. The specialty-list follow-up returned active General Medicine doctors. Two concurrent bookings for the same patient and time with different doctors returned one HTTP 201 and one HTTP 409. The temporary checks used disposable fictional records and cleaned up their own writes.
+- The final fixture audit found zero remaining accounts or specialties from these runs. The development web server on port 3000 and API readiness on port 4000 both returned HTTP 200 after verification. MySQL remains running on port 3306.

@@ -25,6 +25,13 @@ export const databaseUrlSchema = z
     return Boolean(url?.hostname && url.username && url.pathname.length > 1);
   });
 
+const DURATION_SECONDS = { s: 1, m: 60, h: 3600, d: 86400 };
+
+export function durationSeconds(value: string) {
+  const unit = value.slice(-1) as keyof typeof DURATION_SECONDS;
+  return Number(value.slice(0, -1)) * DURATION_SECONDS[unit];
+}
+
 const environmentSchema = z
   .object({
     NODE_ENV: z
@@ -38,27 +45,27 @@ const environmentSchema = z
       .transform((value) => value.split(',').map((origin) => origin.trim()))
       .pipe(z.array(z.string().refine(isOrigin)).min(1)),
     CLINIC_TIMEZONE: z.string().refine(isTimeZone).default('Asia/Kolkata'),
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     SWAGGER_ENABLED: z.enum(['true', 'false']).optional(),
-    JWT_ACCESS_SECRET: z.union([z.literal(''), z.string().min(32)]).optional(),
-    JWT_REFRESH_SECRET: z.union([z.literal(''), z.string().min(32)]).optional(),
+    JWT_ACCESS_SECRET: z.string().min(32),
+    JWT_REFRESH_SECRET: z.string().min(32),
     JWT_ACCESS_EXPIRES_IN: z
       .string()
       .regex(/^[1-9]\d*[smhd]$/)
+      .refine((value) => durationSeconds(value) <= 3600)
       .default('15m'),
     JWT_REFRESH_EXPIRES_IN: z
       .string()
       .regex(/^[1-9]\d*[smhd]$/)
+      .refine((value) => durationSeconds(value) <= 90 * 86400)
       .default('7d'),
   })
   .superRefine((value, context) => {
     if (
       value.NODE_ENV === 'production' &&
-      (!value.JWT_ACCESS_SECRET || !value.JWT_REFRESH_SECRET)
+      value.FRONTEND_ORIGIN.some((origin) => !origin.startsWith('https://'))
     ) {
-      context.addIssue({
-        code: 'custom',
-        path: ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'],
-      });
+      context.addIssue({ code: 'custom', path: ['FRONTEND_ORIGIN'] });
     }
     if (
       value.JWT_ACCESS_SECRET &&
@@ -80,5 +87,6 @@ export function validateEnvironment(
       `Invalid CareFlow environment (${[...new Set(fields)].join(', ')})`,
     );
   }
-  return result.data;
+  // Feature modules validate their own optional settings after Nest loads .env.
+  return { ...input, ...result.data };
 }

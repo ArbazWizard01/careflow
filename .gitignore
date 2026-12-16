@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-dev/
 .next/
 out/
 .turbo/
@@ -7,9 +8,38 @@ coverage/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sql.gz
+*.dump
+*.sql
+!/apps/api/prisma/migrations/**/migration.sql
 *.log
 *.tsbuildinfo
 *.sqlite*
 *.db
 /apps/api/src/generated/
 /apps/web/next-env.d.ts
+
+# Machine-local settings and hosting metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.code-workspace
+.vercel/
+.railway/
+/.aws/
+/.codex/
+/.agents/
+
+# Local data exports and temporary uploads
+/backups/
+/dumps/
+/tmp/
+/uploads/
+/apps/api/uploads/
+/apps/web/public/uploads/

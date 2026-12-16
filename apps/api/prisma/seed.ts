@@ -1,3 +1,4 @@
+import { seedClinical } from './seed-clinical';
 import 'dotenv/config';
 import { hash } from 'bcrypt';
 
@@ -147,6 +148,9 @@ async function seed() {
       },
       { timeout: 30_000 },
     );
+    if (process.env.DEMO_CLINICAL_FIXTURES === 'true') {
+      await seedClinical(prisma, process.env.CLINIC_TIMEZONE || 'Asia/Kolkata');
+    }
     console.log('CareFlow development fixtures are ready');
   } finally {
     await prisma.$disconnect();

@@ -11,3 +11,5 @@ allowBuilds:
   prisma: true
   sharp: true
   unrs-resolver: true
+  '@google/genai': false
+  protobufjs: false
